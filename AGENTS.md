@@ -11,17 +11,19 @@ la integración madura y la que debes imitar.
 
 ## 1. Regla de oro
 
-> **Un módulo consumidor depende de DOS contratos y de un puñado de value objects. Nunca de
+> **Un módulo consumidor depende de TRES contratos y de un puñado de value objects. Nunca de
 > `Infrastructure/`, nunca del modelo Eloquent, nunca de la tabla de adjuntos.**
 
 | Puedes importar | Para qué |
 |---|---|
 | `Contracts\AttachmentStoragePort` | Escribir, leer, borrar y generar URL del archivo |
-| `Contracts\AttachmentRegistryPort` | Registrar, consultar y dar de baja la ficha |
+| `Contracts\AttachmentRegistryPort` | Registrar la ficha, consultarla por uuid y darla de baja |
+| `Contracts\ListAttachmentsContract` | Consultar varias fichas por el `attachment_id` de tu pivote |
 | `Domain\ValueObjects\AttachmentBinary` | El contenido que entregas |
 | `Domain\ValueObjects\AttachmentOwner` | De quién es el adjunto |
 | `Domain\ValueObjects\StoredAttachment` | Lo que recibes al escribir |
-| `Domain\Entities\Attachment` | Lo que recibes al consultar |
+| `Domain\Entities\Attachment` | Lo que recibes al consultar una por uuid |
+| `Application\DTOs\AttachmentDTO` | Lo que recibes al consultar varias |
 | `Domain\Exceptions\*` | Para traducir fallos a HTTP |
 | `Concerns\*` | Traits de apoyo (validación, compensación, errores) |
 | `Infrastructure\Http\UploadedFileAttachmentFactory` | Única excepción: traduce `UploadedFile` |
@@ -30,12 +32,14 @@ la integración madura y la que debes imitar.
 `Infrastructure\Tenancy\*`, `Application\Services\*`. Son detalles internos que cambian en
 versiones PARCHE.
 
-Ambos contratos se resuelven por inyección de constructor. El provider del paquete ya los enlaza:
+Los contratos se resuelven por inyección de constructor. El provider del paquete ya los enlaza, y sus
+firmas están en [`src/Contracts/README.md`](src/Contracts/README.md). Inyecta solo los que uses:
 
 ```php
 public function __construct(
     private readonly AttachmentStoragePort $attachments,
     private readonly AttachmentRegistryPort $registry,
+    private readonly ListAttachmentsContract $attachmentList,
 ) {}
 ```
 
@@ -234,6 +238,26 @@ $url = $this->attachments->url($storageLocation, $storageKey, expiresInMinutes: 
 **Nunca persistas la URL.** Deja de servir en cuanto cambia el almacenamiento, y para un
 documento privado nunca debió existir. Se genera al momento, siempre.
 
+### Listar los adjuntos de tu entidad
+
+Tu pivote guarda `attachment_id`, y `find()` busca por uuid y de a uno. Para una lista, lee primero tu
+pivote y pide después todas las fichas juntas. Es una sola consulta, sin `join` contra la tabla de
+adjuntos:
+
+```php
+$links = $this->links->listByStudyId($studyId);              // tu pivote: aquí ya va la pertenencia
+$files = $this->attachmentList->execute(
+    array_map(static fn (StudyAttachment $link): int => $link->attachmentId(), $links),
+);
+
+foreach ($links as $link) {
+    $file = $files[$link->attachmentId()] ?? null;           // null: se dio de baja
+    // $file->name, $file->extension, $file->size, $file->uuid…
+}
+```
+
+No llames a `find()` dentro de un ciclo: sería una consulta por archivo.
+
 ---
 
 ## 5. Flujo de borrado
@@ -378,7 +402,8 @@ extensión declarada**, sin perder el subtipo.
    familias de archivos deben ir a destinos distintos o quedar separadas en la ruta.
 3. **Servicio de escritura** con el patrón de la sección 3: valida → `store()` fuera →
    `register()` + pivote dentro → compensa → cierra.
-4. **Servicio de lectura** que compruebe la pertenencia en tu pivote (sección 4).
+4. **Servicio de lectura** que compruebe la pertenencia en tu pivote, y las listas con
+   `ListAttachmentsContract` (sección 4).
 5. **Servicio de borrado** con baja lógica en ambas tablas (sección 5).
 6. **Controlador** con `UploadedFileAttachmentFactory` y `TranslatesAttachmentErrors`.
 7. **FormRequest** con `DerivesAttachmentRules`, usando `only:` si tu negocio restringe formatos.
@@ -392,9 +417,10 @@ extensión declarada**, sin perder el subtipo.
 
 | ❌ No hagas | ✅ Haz |
 |---|---|
-| Guardar la ruta, el disco o el tamaño en tu pivote | Guardar solo `attachment_id` y consultar con `find()` |
+| Guardar la ruta, el disco o el tamaño en tu pivote | Guardar solo `attachment_id` y consultar con `ListAttachmentsContract` |
 | Persistir la URL del archivo | Generarla al momento con `url()` |
-| `join` contra la tabla de adjuntos | `AttachmentRegistryPort::find()` |
+| `join` contra la tabla de adjuntos | `ListAttachmentsContract::execute()` con los ids de tu pivote |
+| `find()` dentro de un ciclo | Una sola llamada a `ListAttachmentsContract` |
 | Subir dentro de la transacción | `store()` fuera, `register()` dentro |
 | Olvidar la compensación en el `catch` | `use DiscardsStoredAttachments` |
 | `delete()` en el borrado de negocio | Baja lógica con `forget()` + tu `unlink()` |
@@ -421,7 +447,8 @@ el módulo no gestione visibilidad. El plan de salida está en `config/attachmen
 
 ## 10. Referencias
 
-- Contratos: `src/Contracts/` — los PHPDoc explican el porqué de cada decisión.
+- Contratos: [`src/Contracts/README.md`](src/Contracts/README.md) — firmas, retornos y ejemplo. Los
+  PHPDoc de cada interfaz explican el porqué de cada decisión.
 - Guía extensa con arquitectura, modelo de datos y operación:
   `documentation/documentation-modulo-adjuntos.html`.
 - Variables de entorno: `documentation/variables-entorno.md`.
