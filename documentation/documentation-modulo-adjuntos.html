@@ -259,7 +259,9 @@
 │   │   └── TranslatesAttachmentErrors.php
 │   ├── Contracts/
 │   │   ├── AttachmentRegistryPort.php
-│   │   └── AttachmentStoragePort.php
+│   │   ├── AttachmentStoragePort.php
+│   │   ├── ListAttachmentsContract.php
+│   │   └── README.md
 │   ├── Domain/
 │   │   ├── Entities/Attachment.php
 │   │   ├── Exceptions/
@@ -292,6 +294,7 @@
         <div class="path-grid">
           <div class="path-item"><code>src/Contracts/AttachmentStoragePort.php</code><p>Contrato de guardar, leer, borrar y obtener URL.</p></div>
           <div class="path-item"><code>src/Contracts/AttachmentRegistryPort.php</code><p>Contrato de registrar, buscar y dar de baja la ficha.</p></div>
+          <div class="path-item"><code>src/Contracts/ListAttachmentsContract.php</code><p>Contrato de consultar varias fichas por el id que guarda la pivote.</p></div>
           <div class="path-item"><code>src/Concerns/DerivesAttachmentRules.php</code><p>Deriva reglas web desde la política única.</p></div>
           <div class="path-item"><code>src/Concerns/DiscardsStoredAttachments.php</code><p>Compensa objetos escritos si falla la transacción.</p></div>
           <div class="path-item"><code>src/Concerns/TranslatesAttachmentErrors.php</code><p>Un único trait traduce fallos con <code>attachmentFailureRedirect()</code> para Inertia y <code>attachmentFailureResponse()</code> para API JSON.</p></div>
@@ -582,6 +585,7 @@ fintegra/tenant_acme/follow_ups/study/42/follow_up/01K7XY123456789ABCDEFGHJKM.pn
         <div class="table-wrap"><table class="doc-table"><thead><tr><th>Pieza</th><th>Cuándo usarla</th><th>Evita depender de</th></tr></thead><tbody>
           <tr><td><code>AttachmentStoragePort</code></td><td>Guardar, leer, eliminar un objeto o generar URL.</td><td><code>Storage</code>, S3, SFTP y detalles de disco.</td></tr>
           <tr><td><code>AttachmentRegistryPort</code></td><td>Registrar, encontrar o dar de baja la ficha.</td><td>Repositorio Eloquent y esquema interno.</td></tr>
+          <tr><td><code>ListAttachmentsContract</code></td><td>Consultar varias fichas a la vez con los <code>attachment_id</code> de la pivote.</td><td><code>join</code> contra la tabla de adjuntos.</td></tr>
           <tr><td><code>UploadedFileAttachmentFactory</code></td><td>Traducir un <code>UploadedFile</code> en la frontera HTTP.</td><td>Acoplar el caso de uso a multipart.</td></tr>
           <tr><td><code>AttachmentOwner</code></td><td>Describir dueño y categoría.</td><td>Paths manuales y nombres de disco.</td></tr>
           <tr><td><code>DiscardsStoredAttachments</code></td><td>Limpiar cargas físicas si la persistencia falla.</td><td>Objetos huérfanos.</td></tr>

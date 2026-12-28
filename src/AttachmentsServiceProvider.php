@@ -6,11 +6,13 @@ namespace Sodeker\Attachments;
 
 use Illuminate\Support\ServiceProvider;
 use Sodeker\Attachments\Application\Services\ArchiveFileService;
+use Sodeker\Attachments\Application\Services\ListAttachmentsService;
 use Sodeker\Attachments\Application\Services\RegisterAttachmentService;
 use Sodeker\Attachments\Application\Services\StoreAttachmentService;
 use Sodeker\Attachments\Contracts\ArchiveStoragePort;
 use Sodeker\Attachments\Contracts\AttachmentRegistryPort;
 use Sodeker\Attachments\Contracts\AttachmentStoragePort;
+use Sodeker\Attachments\Contracts\ListAttachmentsContract;
 use Sodeker\Attachments\Domain\Repositories\ArchiveBlobStorageInterface;
 use Sodeker\Attachments\Domain\Repositories\AttachmentBlobStorageInterface;
 use Sodeker\Attachments\Domain\Repositories\AttachmentRepositoryInterface;
@@ -29,9 +31,10 @@ final class AttachmentsServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/attachments.php', 'attachments');
 
         // Contratos públicos → casos de uso. Es lo único que ven los módulos consumidores: uno
-        // escribe los bytes, el otro deja constancia en base de datos.
+        // escribe los bytes, otro deja constancia en base de datos y otro lee varias fichas a la vez.
         $this->app->bind(AttachmentStoragePort::class, StoreAttachmentService::class);
         $this->app->bind(AttachmentRegistryPort::class, RegisterAttachmentService::class);
+        $this->app->bind(ListAttachmentsContract::class, ListAttachmentsService::class);
 
         // Persistencia del registro genérico de adjuntos.
         $this->app->bind(AttachmentRepositoryInterface::class, EloquentAttachmentRepository::class);
