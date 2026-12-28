@@ -40,6 +40,16 @@ final class EloquentAttachmentRepository implements AttachmentRepositoryInterfac
         return $model !== null ? $this->toDomain($model) : null;
     }
 
+    public function findByIds(array $ids): array
+    {
+        return AttachmentModel::query()
+            ->whereKey($ids)
+            ->get()
+            ->map(fn (AttachmentModel $model): AttachmentEntity => $this->toDomain($model))
+            ->values()
+            ->all();
+    }
+
     public function deleteByUuid(string $uuid): bool
     {
         $model = AttachmentModel::query()->where('uuid', $uuid)->first();

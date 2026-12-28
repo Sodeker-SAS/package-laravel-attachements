@@ -20,6 +20,15 @@ interface AttachmentRepositoryInterface
     /** El adjunto vigente con ese uuid, o null si no existe o ya fue dado de baja. */
     public function findByUuid(string $uuid): ?Attachment;
 
+    /**
+     * Los adjuntos vigentes con esos ids, en cualquier orden. Los que no existen o fueron dados de
+     * baja no vienen.
+     *
+     * @param  list<int>  $ids
+     * @return list<Attachment>
+     */
+    public function findByIds(array $ids): array;
+
     /** Baja lógica. Devuelve false si no existía. */
     public function deleteByUuid(string $uuid): bool;
 }

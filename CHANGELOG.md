@@ -24,7 +24,8 @@ Cada versión indica si requiere **acción manual** en la aplicación consumidor
 
 Superficie pública, cuyo cambio incompatible obliga a versión MAYOR:
 
-- Los contratos `AttachmentStoragePort` y `AttachmentRegistryPort`.
+- Los contratos `AttachmentStoragePort`, `AttachmentRegistryPort` y `ListAttachmentsContract`, con
+  su `AttachmentDTO`.
 - Los value objects que consume la aplicación: `AttachmentBinary`, `AttachmentOwner`,
   `StoredAttachment`, `AttachmentLocation`.
 - La entidad `Attachment` y la jerarquía de `AttachmentException`.
@@ -40,6 +41,33 @@ Todo lo demás —adaptadores de `Infrastructure/`, repositorios, detección int
 interno y puede cambiar en una versión PARCHE.
 
 ---
+
+## [1.4.0] - 2026-12-28
+
+### Añadido
+
+- **Consultar varios adjuntos a la vez: `ListAttachmentsContract`.** Recibe los `attachment_id` de la
+  pivote y devuelve las fichas vigentes, por id, en una sola consulta:
+
+  ```php
+  $files = $attachments->execute([12, 15, 18]); // array<int, AttachmentDTO>
+  ```
+
+  La guía pedía guardar solo `attachment_id` y consultar con `find()`, que busca por uuid y de a uno:
+  para una lista, los módulos terminaban haciendo `join` contra la tabla de adjuntos. Es un contrato
+  aparte, y no un método de `AttachmentRegistryPort`, para no romper a quien ya implementa ese puerto.
+
+- `src/Contracts/README.md`, con la firma, el retorno, las excepciones y un ejemplo de los contratos.
+- 3 pruebas nuevas, contra una tabla real en SQLite. Total: **169**.
+
+### Cambiado
+
+- `AGENTS.md` remite a `ListAttachmentsContract` para las listas, en lugar de `find()`.
+
+### Acción al actualizar
+
+- **Ninguna obligatoria.** Los contratos existentes no cambian.
+- **Recomendado:** reemplazar cada `join` contra la tabla de adjuntos por este contrato.
 
 ## [1.3.0] - 2026-09-24
 
